@@ -457,6 +457,12 @@ def setup_chat_routes(
         # manual form posts that still send plan_mode=true.
         plan_mode = False
         chat_mode = str(form_data.get("mode", "")).lower()  # 'chat' or 'agent'
+        # Workspace: confine the agent's file/shell tools to this folder.
+        # vet_workspace rejects non-directories and sensitive roots (.ssh,
+        # .gnupg, ...); on rejection there is no confinement and the default
+        # tool-path allowlist applies.
+        from src.tool_execution import vet_workspace
+        workspace = vet_workspace(form_data.get("workspace") or "") or ""
         # Plan mode is a modifier on agent mode — it only makes sense with tools.
         if plan_mode:
             chat_mode = "agent"
@@ -1138,6 +1144,7 @@ def setup_chat_routes(
                         fallbacks=_fallback_candidates,
                         plan_mode=plan_mode,
                         approved_plan=approved_plan or None,
+                        workspace=workspace or None,
                     ):
                         if chunk.startswith("data: ") and not chunk.startswith("data: [DONE]"):
                             try:
